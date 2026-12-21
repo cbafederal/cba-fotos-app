@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CBA Federal Fotos · App</title>
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#0B1F3A;color:#fff;text-align:center;padding:24px 18px}
+h1{font-size:26px;margin:10px 0 4px}h1 span{color:#22C55E}p{font-size:19px;line-height:1.45}
+a.b{display:block;margin:22px auto;max-width:460px;padding:24px 12px;border-radius:16px;font-size:24px;font-weight:800;text-decoration:none;color:#fff}
+.uno{background:#16A34A}.dos{background:#2563EB}.ayuda{font-size:16px;color:#CBD5E1;text-align:left;max-width:460px;margin:0 auto;line-height:1.5}
+</style></head><body>
+<h1>CBA FEDERAL <span>FOTOS</span></h1>
+<p>Tus fotos del celular, guardadas en tu PC.</p>
+<a class="b uno" href="https://github.com/cbafederal/cba-fotos-app/releases/latest/download/cba-fotos.apk">1. Descargar la app</a>
+<div class="ayuda">Si el celular avisa:<br>• "Este archivo puede ser dañino" → <b>Descargar igual</b><br>• "Permitir instalar apps" → activá el interruptor<br>• "App desconocida" → <b>Instalar igual</b></div>
+<a class="b dos" id="con" href="#">2. Conectar con mi PC</a>
+<p id="txt" style="font-size:16px;color:#CBD5E1"></p>
+<script>
+var d=location.hash.slice(1), a=document.getElementById('con');
+if(d.indexOf('token=')>-1){
+  a.href='intent://conectar?'+d+'#Intent;scheme=cbafotos;package=net.cbafederal.fotos;S.browser_fallback_url='+encodeURIComponent(location.href)+';end';
+  document.getElementById('txt').textContent='Después de instalar, volvé a esta página y tocá el botón azul.';
+}else{
+  a.style.display='none';
+  document.getElementById('txt').textContent='Para conectar: en la PC abrí CBA Federal Fotos, tocá "Conectar celular" y escaneá el código con la cámara.';
+}
+</script>
+</body></html>
