@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var btnLiberar: Button
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var conteo = ""
+    private var ticks = 0
     private val refresco = object : Runnable {
         override fun run() { mostrar(); handler.postDelayed(this, 2000) }
     }
