@@ -20,9 +20,9 @@ android {
             val ks = System.getenv("KEYSTORE_FILE")
             if (ks != null) {
                 storeFile = file(ks)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                storePassword = System.getenv("KEYSTORE_PASSWORD")?.trim()?.removePrefix("Contraseña:")?.trim()
                 keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")?.trim()?.removePrefix("Contraseña:")?.trim()
             }
         }
     }
