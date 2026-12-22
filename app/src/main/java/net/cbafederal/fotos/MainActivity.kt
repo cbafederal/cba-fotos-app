@@ -18,6 +18,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.google.zxing.integration.android.IntentIntegrator
 import java.text.DateFormat
 import java.util.Date
 import kotlin.concurrent.thread
@@ -29,6 +30,8 @@ class MainActivity : Activity() {
     private lateinit var tvDetalle: TextView
     private lateinit var btnPasar: Button
     private lateinit var btnLiberar: Button
+    private lateinit var btnEscanear: Button
+    private lateinit var btnCambiar: Button
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var conteo = ""
     private var ticks = 0
@@ -63,23 +66,39 @@ class MainActivity : Activity() {
         val raiz = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); setPadding(48, 80, 48, 48)
         }
-        raiz.addView(texto("CBA FEDERAL FOTOS", 26f, azul, true))
+        raiz.addView(texto("CbaFederal Fotos", 28f, azul, true))
         tvGrande = texto("", 30f, verde, true)
         tvDetalle = texto("", 20f, Color.DKGRAY)
         btnPasar = boton("Pasar fotos ahora", verde) { Copiador.programar(this, true); tvDetalle.text = "Empezando..." }
         btnLiberar = boton("Liberar espacio en el celular", azul) { liberar() }
-        raiz.addView(tvGrande); raiz.addView(tvDetalle); raiz.addView(btnPasar); raiz.addView(btnLiberar)
+        btnEscanear = boton("Escanear el código de la PC", verde) { escanear() }
+        btnCambiar = Button(this).apply { text = "Conectar a otra PC"; textSize = 15f; isAllCaps = false; setBackgroundColor(Color.TRANSPARENT); setTextColor(Color.GRAY); setOnClickListener { escanear() } }
+        raiz.addView(tvGrande); raiz.addView(tvDetalle); raiz.addView(btnEscanear); raiz.addView(btnPasar); raiz.addView(btnLiberar); raiz.addView(btnCambiar)
         setContentView(raiz)
+    }
+
+    private fun escanear() {
+        IntentIntegrator(this).setPrompt("Apuntá al código que muestra la PC").setBeepEnabled(false).setOrientationLocked(false).initiateScan()
+    }
+
+    private fun leerTexto(t: String): Boolean {
+        val u = Uri.parse(t.trim())
+        val d = if (u.scheme == "cbafotos") u else Uri.parse("cbafotos://conectar?" + (u.fragment ?: return false))
+        return aplicar(d)
     }
 
     private fun leerEnlace(i: Intent?) {
         val d: Uri = i?.data ?: return
-        if (d.scheme != "cbafotos") return
+        if (d.scheme == "cbafotos") aplicar(d) else leerTexto(d.toString())
+    }
+
+    private fun aplicar(d: Uri): Boolean {
         val ip = d.getQueryParameter("ip"); val token = d.getQueryParameter("token"); val pc = d.getQueryParameter("pc")
         val puerto = d.getQueryParameter("port")?.toIntOrNull() ?: 8765
-        if (ip == null || token == null || pc == null) return
+        if (ip == null || token == null || pc == null) return false
         Config.guardar(this, ip, puerto, token, pc)
         pedirPermiso()
+        return true
     }
 
     private fun permisos(): Array<String> =
@@ -119,19 +138,21 @@ class MainActivity : Activity() {
         if (!Config.configurado(this)) {
             tvGrande.setTextColor(azul)
             tvGrande.text = "Falta conectar con tu PC"
-            tvDetalle.text = "En la PC abrí CBA Federal Fotos, tocá \"Conectar celular\" y apuntá la cámara del celular al código."
+            tvDetalle.text = "En la PC abrí CBA Federal Fotos y tocá \"Conectar celular\". Después tocá el botón verde y apuntá al código."
+            btnEscanear.visibility = View.VISIBLE; btnCambiar.visibility = View.GONE
             btnPasar.visibility = View.GONE; btnLiberar.visibility = View.GONE
             return
         }
         if (!tienePermiso()) {
             tvGrande.text = "Falta un permiso"; tvDetalle.text = "Tocá el botón verde."
             btnPasar.visibility = View.VISIBLE; btnPasar.text = "Dar permiso"; btnPasar.setOnClickListener { pedirPermiso() }
-            btnLiberar.visibility = View.GONE
+            btnLiberar.visibility = View.GONE; btnEscanear.visibility = View.GONE; btnCambiar.visibility = View.GONE
             return
         }
         btnPasar.text = "Pasar fotos ahora"
         btnPasar.setOnClickListener { Copiador.programar(this, true); tvDetalle.text = "Empezando..." }
         btnPasar.visibility = View.VISIBLE; btnLiberar.visibility = View.VISIBLE
+        btnEscanear.visibility = View.GONE; btnCambiar.visibility = View.VISIBLE
         if (ticks++ % 5 == 0) contar()
         val partes = conteo.split("|")
         if (partes.size == 2) {
@@ -175,6 +196,12 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val r = IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
+        if (r != null) {
+            val c = r.contents
+            if (c != null && !leerTexto(c)) AlertDialog.Builder(this).setMessage("Ese no es el código de CbaFederal Fotos. En la PC tocá \"Conectar celular\" y escaneá el código que aparece.").setPositiveButton("OK", null).show()
+            return
+        }
         if (requestCode == 2 && resultCode == RESULT_OK) { tvDetalle.text = "Listo, espacio liberado."; contar() }
     }
 }
